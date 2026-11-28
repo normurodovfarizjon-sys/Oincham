@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tangalarni Tutish O'yini — Pro Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }A
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100dvh;
+            background: #070b14;
+            color: #f8fafc;
+        }
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Arcade 3D tugmalar */
+        .arcade-btn {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+        }
+        .arcade-btn:active {
+            transform: translateY(3px) scale(0.97);
+        }
+
+        /* Olovli rejim va Boss ogohlantirish animatsiyalari */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.04); filter: brightness(1.2); }
+        }
+        .pulse-glow {
+            animation: pulseGlow 1.1s infinite ease-in-out;
+        }
+
+        @keyframes slideToast {
+            0% { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+            15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+        }
+        .toast-active {
+            animation: slideToast 2.8s forwards ease-in-out;
+        }
+
+        /* Custom scrollbar modallar uchun */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+
+        /* Haqiqiy o'yin teglari (tags) uslubi */
+        .game-tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .game-tag-pill:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-3 bg-slate-950">
+
+    <!-- =========================================================
+         0. O'YIN MUALLIFI (CREATOR) YUQORI PANELI VA RASM YUKLASH
+         ========================================================= -->
+    <div class="w-full max-w-4xl bg-gradient-to-r from-slate-900 via-indigo-950/80 to-slate-900 border border-cyan-400/40 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 mb-1.5 flex items-center justify-between gap-2.5 shadow-lg shadow-cyan-500/10 shrink-0 z-20">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <label for="creatorPhotoInput" title="O'z rasmingizni yuklash uchun bosing" class="relative group cursor-pointer shrink-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full p-0.5 bg-gradient-to-tr from-cyan-400 via-sky-500 to-indigo-500 shadow-[0_0_12px_rgba(56,189,248,0.45)]">
+                    <!-- Sodda va toza o'yin muallifi avatari -->
+                    <div id="creatorDefaultArt" class="w-full h-full rounded-full overflow-hidden bg-slate-900 flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="50" cy="50" r="50" fill="#1e293b"/>
+                            <circle cx="50" cy="38" r="16" fill="#cbd5e1"/>
+                            <path d="M20 92 C22 68 78 68 80 92 Z" fill="#94a3b8"/>
+                        </svg>
+                    </div>
+                    <img id="creatorAvatarImg"
+                        src=""
+                        alt="O'yin muallifi rasmi"
+                        class="hidden w-full h-full rounded-full object-cover bg-slate-900">
+                </div>
+                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold flex items-center justify-center border border-slate-950 shadow">
+                    +
+                </span>
+            </label>
+            <input id="creatorPhotoInput" type="file" accept="image/*" class="hidden">
+
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider">
+                        👑 O'yin Muallifi
+                    </span>
+                </div>
+                <div class="font-game text-xs sm:text-sm md:text-base font-bold text-white truncate mt-0.5">
+                    Bu o'yinni men yasaganman! 🚀
+                </div>
+                <!-- O'yin muallifi va janr/xususiyat teglari -->
+                <div id="authorTagsBar" class="flex flex-wrap items-center gap-1 mt-1">
+                    <span class="game-tag-pill bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">#arcade</span>
+                    <span class="game-tag-pill bg-amber-500/15 border border-amber-400/35 text-amber-200">#tangalar</span>
+                    <span class="game-tag-pill bg-orange-500/15 border border-orange-400/35 text-orange-200">#kombo</span>
+                    <span class="game-tag-pill bg-rose-500/15 border border-rose-400/35 text-rose-200">#boss</span>
+                </div>
+            </div>
+        </div>
+
+        <label for="creatorPhotoInput"
+            class="arcade-btn px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+            <span>🖼️</span>
+            <span>Rasmni o'zgartirish</span>
+        </label>
+    </div>
+
+    <!-- =========================================================
+         1. YUQORI HUD PANELI (BALL, REKORD, HAMYON, JONLAR, TUGMALAR)
+         ========================================================= -->
+    <header class="w-full max-w-4xl bg-slate-900/90 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl z-20 shrink-0">
+        <!-- Ball, Rekord va Hamyon -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-slate-800/90 border border-amber-500/30 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <span class="text-base sm:text-lg">⭐</span>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Ball</div>
+                    <div id="hudScore" class="font-game text-sm sm:text-lg font-bold text-amber-400 leading-none">0</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/90 border border-purple-500/30 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <span class="text-base sm:text-lg">👑</span>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Rekord</div>
+                    <div id="hudBest" class="font-game text-sm sm:text-lg font-bold text-purple-300 leading-none">0</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/90 border border-emerald-500/30 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                <svg class="w-5 h-5 shrink-0 drop-shadow-[0_0_6px_rgba(255,255,255,0.85)]" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="hudCoinGrad" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="65%" stop-color="#f8fafc"/>
+                            <stop offset="100%" stop-color="#cbd5e1"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="14" cy="14" r="12" fill="url(#hudCoinGrad)" stroke="#ffffff" stroke-width="1.8"/>
+                    <circle cx="14" cy="14" r="8.5" stroke="#64748b" stroke-opacity="0.45" stroke-width="1.1"/>
+                    <text x="14" y="17.5" text-anchor="middle" fill="#000000" font-size="10" font-weight="900" font-family="Fredoka, Inter, sans-serif">+1</text>
+                </svg>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Hamyon</div>
+                    <div id="hudWallet" class="font-game text-sm sm:text-lg font-bold text-white leading-none">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kombo va Jonlar -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div id="comboBadge" class="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 font-game text-xs sm:text-sm font-bold text-cyan-300 transition-all">
+                1x Kombo
+            </div>
+
+            <div id="livesContainer" class="flex items-center gap-0.5 text-base sm:text-lg" title="Jonlar (Maksimum 5)">
+                ❤️❤️❤️
+            </div>
+        </div>
+
+        <!-- O'ng boshqaruv tugmalari: Yutuqlar, Do'kon, Ovoz, Pauza -->
+        <div class="flex items-center gap-1.5">
+            <button id="openAchievementsBtn" type="button" title="Yutuqlar"
+                class="arcade-btn px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1 cursor-pointer">
+                <span>🏆</span>
+                <span class="hidden md:inline">Yutuqlar</span>
+            </button>
+
+            <button id="openShopBtn" type="button" title="Savat Do'koni"
+                class="arcade-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-1 cursor-pointer">
+                <span>🛒</span>
+                <span class="hidden md:inline">Do'kon</span>
+            </button>
+
+            <button id="toggleSoundBtn" type="button" title="Ovozni yoqish/o'chirish"
+                class="arcade-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm cursor-pointer">
+                🔊
+            </button>
+
+            <button id="togglePauseBtn" type="button" title="Pauza"
+                class="arcade-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm cursor-pointer">
+                ⏸️
+            </button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         2. KUNLIK MISSIYALAR VA FAOL BONUSLAR QATORI
+         ========================================================= -->
+    <section class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-1.5 my-1.5 shrink-0 z-10" id="missionsBar">
+        <!-- JS orqali 3 ta faol missiya chiziladi -->
+    </section>
+
+    <!-- =========================================================
+         3. ASOSIY O'YIN CANVAS MAYDONI
+         ========================================================= -->
+    <div id="canvasWrapper" class="relative w-full max-w-4xl flex-1 min-h-0 rounded-3xl overflow-hidden border-2 border-slate-700/80 shadow-2xl bg-slate-900">
+        <canvas id="gameCanvas" class="block w-full h-full touch-none"></canvas>
+
+        <!-- Faol Power-up va Olovli Rejim indikatorlari -->
+        <div id="activeEffectsOverlay" class="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none z-10"></div>
+
+        <!-- Boss HP / Taymer paneli -->
+        <div id="bossHudOverlay" class="hidden absolute top-3 left-1/2 -translate-x-1/2 w-64 sm:w-80 bg-slate-950/85 backdrop-blur-md border border-amber-400/60 rounded-2xl px-3.5 py-2 text-center shadow-xl pointer-events-none z-10">
+            <div class="flex items-center justify-between text-xs font-extrabold text-amber-300 mb-1">
+                <span>👑 TANGA QIROLI (BOSS)</span>
+                <span id="bossTimerText">12.0s</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bossTimerBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-100" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <!-- Mavzu nomi (HUD burchak) -->
+        <div id="themeLabelBadge" class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 text-[10px] font-bold text-slate-300 pointer-events-none">
+            🌌 Tungi Kiber
+        </div>
+
+        <!-- Jonli o'yin holati teglari (pastki chap burchak) -->
+        <div id="liveGameTagsBar" class="hidden absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-none z-10">
+            <span id="tagCoinsCaught" class="game-tag-pill bg-slate-950/75 backdrop-blur-sm border border-white/20 text-white">
+                🪙 Tanga: 0
+            </span>
+            <span id="tagDiamondsCaught" class="game-tag-pill bg-slate-950/75 backdrop-blur-sm border border-cyan-400/40 text-cyan-200">
+                💎 Olmos: 0
+            </span>
+            <span id="tagMaxCombo" class="game-tag-pill bg-slate-950/75 backdrop-blur-sm border border-amber-400/40 text-amber-200">
+                ⚡ Max Kombo: 1x
+            </span>
+            <span id="tagBossCount" class="game-tag-pill bg-slate-950/75 backdrop-blur-sm border border-purple-400/40 text-purple-200">
+                👑 Boss: 0
+            </span>
+        </div>
+
+        <!-- BOSHLANG'ICH START EKRANI -->
+        <div id="startOverlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-white via-slate-100 to-slate-300 border-2 border-white flex items-center justify-center shadow-[0_0_28px_rgba(255,255,255,0.75)] mb-3 pulse-glow">
+                <svg class="w-11 h-11 sm:w-13 sm:h-13" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="20" cy="20" r="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                    <circle cx="20" cy="20" r="11.5" stroke="#64748b" stroke-opacity="0.45" stroke-width="1.4"/>
+                    <text x="20" y="24.5" text-anchor="middle" fill="#000000" font-size="13.5" font-weight="900" font-family="Fredoka, Inter, sans-serif">+1</text>
+                </svg>
+            </div>
+            <h1 class="font-game text-2xl sm:text-4xl font-bold bg-gradient-to-r from-white via-slate-100 to-cyan-200 bg-clip-text text-transparent">
+                Tangalarni Tutish O'yini
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-md mt-2 leading-relaxed">
+                Yorqin oq tangalar va olmoslarni tuting, <span class="text-amber-400 font-bold">5x Kombo</span> bilan <span class="text-orange-400 font-bold">Olovli Rejimni</span> yoqing va har 40 ballda <span class="text-yellow-300 font-bold">Tanga Qiroli (Boss)</span> hujumidan omon qoling!
+            </p>
+
+            <!-- Start ekranidagi interaktiv teglar -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                <button type="button" data-quick-tag="arcade" class="game-tag-pill bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 cursor-pointer">
+                    #pro-arcade
+                </button>
+                <button type="button" data-quick-tag="fever" class="game-tag-pill bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-orange-200 cursor-pointer">
+                    #olovli-rejim
+                </button>
+                <button type="button" data-quick-tag="missions" class="game-tag-pill bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 cursor-pointer">
+                    #kunlik-missiya
+                </button>
+                <button type="button" data-quick-tag="shop" class="game-tag-pill bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 cursor-pointer">
+                    #savat-dokoni
+                </button>
+            </div>
+
+            <!-- Qisqa elementlar qo'llanmasi -->
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 mt-4 max-w-xl w-full text-[11px]">
+                <div class="bg-slate-900/80 hover:bg-slate-900/95 border border-slate-700/80 rounded-xl p-2 flex flex-col items-center justify-center transition">
+                    <div class="h-7 flex items-center justify-center">
+                        <svg class="w-6 h-6 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="14" cy="14" r="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.6"/>
+                            <circle cx="14" cy="14" r="8.5" stroke="#64748b" stroke-opacity="0.45" stroke-width="1.1"/>
+                            <text x="14" y="17.5" text-anchor="middle" fill="#000000" font-size="10" font-weight="900" font-family="Fredoka, Inter, sans-serif">+1</text>
+                        </svg>
+                    </div>
+                    <div class="font-bold text-white">+1 Ball</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2">
+                    <div class="text-lg">💎</div>
+                    <div class="font-bold text-cyan-300">+5 Ball</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2">
+                    <div class="text-lg">❄️</div>
+                    <div class="font-bold text-sky-300">Muzlatish</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2">
+                    <div class="text-lg">🌧️</div>
+                    <div class="font-bold text-yellow-300">Yomg'ir</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2">
+                    <div class="text-lg">🧲🛡️</div>
+                    <div class="font-bold text-emerald-300">Bonuslar</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2">
+                    <div class="text-lg">💣</div>
+                    <div class="font-bold text-rose-400">-1 Jon</div>
+                </div>
+            </div>
+
+            <button id="startGameBtn" type="button"
+                class="arcade-btn mt-5 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-game text-lg sm:text-xl font-bold shadow-lg shadow-orange-500/30 cursor-pointer">
+                🚀 O'yinni Boshlash
+            </button>
+            <div class="text-[11px] text-slate-400 mt-2.5">
+                Boshqaruv: ⬅️ ➡️ / A-D tugmalari, sichqoncha yoki barmoq bilan surish
+            </div>
+        </div>
+
+        <!-- PAUZA EKRANI -->
+        <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="text-5xl mb-2">⏸️</div>
+            <h2 class="font-game text-3xl font-bold text-white">O'yin Pauzada</h2>
+            <p class="text-xs text-slate-300 mt-1">Davom etish uchun tugmani bosing</p>
+            <div class="flex gap-3 mt-5">
+                <button id="resumeGameBtn" type="button"
+                    class="arcade-btn px-6 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer">
+                    ▶️ Davom etish
+                </button>
+                <button id="restartFromPauseBtn" type="button"
+                    class="arcade-btn px-5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm cursor-pointer">
+                    🔄 Qayta boshlash
+                </button>
+            </div>
+        </div>
+
+        <!-- O'YIN TUGADI (GAME OVER) EKRANI -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="text-5xl mb-2">💥</div>
+            <h2 class="font-game text-3xl sm:text-4xl font-bold text-rose-400">O'yin Tugadi!</h2>
+            <p id="gameOverSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Ajoyib natija ko'rsatdingiz!</p>
+
+            <div class="grid grid-cols-3 gap-2.5 mt-4 w-full max-w-sm">
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Ball</div>
+                    <div id="finalScoreText" class="font-game text-2xl font-bold text-amber-400 mt-0.5">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Rekord</div>
+                    <div id="finalBestText" class="font-game text-2xl font-bold text-purple-300 mt-0.5">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Yig'ildi</div>
+                    <div id="finalEarnedCoinsText" class="font-game text-2xl font-bold text-white mt-0.5">+0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 mt-5">
+                <button id="playAgainBtn" type="button"
+                    class="arcade-btn px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-game text-lg font-bold shadow-lg cursor-pointer">
+                    🔄 Yana O'ynash
+                </button>
+                <button id="gameOverShopBtn" type="button"
+                    class="arcade-btn px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-sm cursor-pointer">
+                    🛒 Do'konga Kirish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         4. MOBIL SENSORLI BOSHQARUV TUGMALARI (CANVAS TASHQARISIDA)
+         ========================================================= -->
+    <div class="w-full max-w-4xl flex items-center justify-between gap-3 mt-1.5 md:hidden shrink-0">
+        <button id="mobileLeftBtn" type="button"
+            class="arcade-btn flex-1 py-3 rounded-2xl bg-slate-800/95 active:bg-cyan-600 border border-slate-700 text-white font-bold text-lg shadow-md">
+            ⬅️ Chapga
+        </button>
+        <button id="mobileRightBtn" type="button"
+            class="arcade-btn flex-1 py-3 rounded-2xl bg-slate-800/95 active:bg-cyan-600 border border-slate-700 text-white font-bold text-lg shadow-md">
+            O'ngga ➡️
+        </button>
+    </div>
+
+    <!-- =========================================================
+         5. SAVAT DO'KONI MODALI (🛒 DO'KON)
+         ========================================================= -->
+    <div id="shopModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xl max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🛒</span>
+                    <div>
+                        <h3 class="font-game text-lg sm:text-xl font-bold text-white">Savat Do'koni va Kuchaytirgichlar</h3>
+                        <p class="text-xs text-white font-bold">Hamyon balansi: <span id="shopWalletDisplay">0</span> tanga</p>
+                    </div>
+                </div>
+                <button id="closeShopModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-800 text-slate-400 cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+                <!-- Doimiy kuchaytirgichlar -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2.5">⚡ Doimiy Kuchaytirgichlar</h4>
+                    <div id="upgradesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- 5 ta Savat ko'rinishi -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-2.5">🧺 Savat Ko'rinishlari (Skinlar)</h4>
+                    <div id="skinsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         6. YUTUQLAR MODALI (🏆 YUTUQLAR)
+         ========================================================= -->
+    <div id="achievementsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🏆</span>
+                    <div>
+                        <h3 class="font-game text-lg sm:text-xl font-bold text-white">Yutuqlar</h3>
+                        <p id="achievementsProgressSummary" class="text-xs text-amber-400 font-bold">0 / 6 ochilgan</p>
+                    </div>
+                </div>
+                <button id="closeAchievementsModalBtn" type="button" class="p-2 rounded-full hover:bg-slate-800 text-slate-400 cursor-pointer">✕</button>
+            </div>
+
+            <div id="achievementsList" class="p-4 sm:p-5 overflow-y-auto space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- TOAST BILDIRISHNOMA -->
+    <div id="gameToast" class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-amber-400/50 text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-2xl z-50 opacity-0 pointer-events-none">
+        Yutuq ochildi!
+    </div>
+
+    <script>
+        // =========================================================
+        // 1. WEB AUDIO API PROCEDURAL OVOZ EFFEKTLARI
+        // =========================================================
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            ensureContext() {
+                if (!this.enabled) return null;
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === "suspended") {
+                    this.ctx.resume().catch(() => {});
+                }
+                return this.ctx;
+            }
+
+            playTone(freq, type = "sine", duration = 0.12, gainVal = 0.08, endFreq = null, delay = 0) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                }
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            coin(combo = 1) {
+                const pitch = Math.min(1150, 560 + combo * 35);
+                this.playTone(pitch, "sine", 0.11, 0.07, pitch * 1.35);
+            }
+
+            diamond() {
+                this.playTone(880, "triangle", 0.12, 0.08, 1320, 0);
+                this.playTone(1320, "sine", 0.18, 0.08, 1760, 0.07);
+            }
+
+            powerup() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                    this.playTone(f, "triangle", 0.14, 0.07, null, idx * 0.06);
+                });
+            }
+
+            freeze() {
+                this.playTone(950, "sine", 0.35, 0.08, 320);
+            }
+
+            bossWarning() {
+                this.playTone(220, "sawtooth", 0.22, 0.07, 165, 0);
+                this.playTone(220, "sawtooth", 0.25, 0.07, 150, 0.25);
+            }
+
+            bossVictory() {
+                [587.33, 739.99, 880, 1174.66].forEach((f, idx) => {
+                    this.playTone(f, "triangle", 0.18, 0.09, null, idx * 0.08);
+                });
+            }
+
+            explosion() {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                const bufferSize = ctx.sampleRate * 0.28;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = "lowpass";
+                filter.frequency.setValueAtTime(420, ctx.currentTime);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                noise.start();
+            }
+
+            missionComplete() {
+                [659.25, 880, 1174.66].forEach((f, i) => {
+                    this.playTone(f, "sine", 0.16, 0.08, null, i * 0.07);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // =========================================================
+        // 2. O'YIN MA'LUMOTLARI: MAVZULAR, SKINLAR, YUTUQLAR, MISSIYALAR
+        // =========================================================
+        const THEMES = [
+            { name: "🌌 Tungi Kiber", top: "#090d1a", bottom: "#131c33", accent: "#38bdf8", stars: "rgba(56, 189, 248, 0.35)" },
+            { name: "🌿 Zumrad Tumanlik", top: "#061816", bottom: "#0e2f2a", accent: "#34d399", stars: "rgba(52, 211, 153, 0.35)" },
+            { name: "🌅 Oltin Quyosh", top: "#1c1017", bottom: "#361a24", accent: "#fbbf24", stars: "rgba(251, 191, 36, 0.35)" },
+            { name: "🔮 Kosmik Bo'shliq", top: "#120924", bottom: "#241247", accent: "#c084fc", stars: "rgba(192, 132, 252, 0.38)" }
+        ];
+
+        const BASKET_SKINS = [
+            {
+                id: "neon_blue",
+                name: "Neon Ko'k",
+                desc: "Klassik yorqin kiber-savat",
+                price: 0,
+                icon: "🧺",
+                primary: "#0ea5e9",
+                secondary: "#38bdf8",
+                rim: "#bae6fd",
+                glow: "rgba(56, 189, 248, 0.55)"
+            },
+            {
+                id: "golden_chest",
+                name: "Oltin Sandiq",
+                desc: "Shohona oltin bezakli xazina savati",
+                price: 60,
+                icon: "👑",
+                primary: "#d97706",
+                secondary: "#fbbf24",
+                rim: "#fef08a",
+                glow: "rgba(251, 191, 36, 0.65)"
+            },
+            {
+                id: "fire_shield",
+                name: "Olovli Qalqon",
+                desc: "Alangali himoya qalqoni uslubi",
+                price: 120,
+                icon: "🔥",
+                primary: "#dc2626",
+                secondary: "#f97316",
+                rim: "#fed7aa",
+                glow: "rgba(249, 115, 22, 0.65)"
+            },
+            {
+                id: "galaxy_void",
+                name: "Galaktika",
+                desc: "Yulduzlar energiyasiga ega kosmik savat",
+                price: 200,
+                icon: "🌌",
+                primary: "#7c3aed",
+                secondary: "#c084fc",
+                rim: "#f3e8ff",
+                glow: "rgba(192, 132, 252, 0.7)"
+            },
+            {
+                id: "cyber_dragon",
+                name: "Kiber Ajdaho",
+                desc: "Eng kuchli zumrad-kiber afsonaviy savat",
+                price: 320,
+                icon: "🐉",
+                primary: "#059669",
+                secondary: "#10b981",
+                rim: "#a7f3d0",
+                glow: "rgba(16, 185, 129, 0.75)"
+            }
+        ];
+
+        const ACHIEVEMENTS_DEF = [
+            { id: "first_50", title: "Birinchi 50 ball", desc: "Bir o'yinda kamida 50 ball to'plang", icon: "⭐", reward: 25 },
+            { id: "fever_master", title: "Olov Ustasi", desc: "5x Kombo bilan Olovli Rejimni faollashtiring", icon: "🔥", reward: 30 },
+            { id: "boss_slayer", title: "Boss Yenguvchi", desc: "Tanga Qiroli (Boss) hujumidan g'olib chiqing", icon: "👑", reward: 50 },
+            { id: "collector_3", title: "Kolleksioner", desc: "Do'kondan kamida 3 ta savat skiniga ega bo'ling", icon: "🧺", reward: 40 },
+            { id: "ice_king", title: "Muz Hukmdori", desc: "Muzlatish (❄️) bonusini qo'lga kiriting", icon: "❄️", reward: 20 },
+            { id: "diamond_hunter", title: "Olmos Ovchisi", desc: "Jami 10 ta olmos (💎) tuting", icon: "💎", reward: 35 }
+        ];
+
+        const MISSION_TEMPLATES = [
+            { type: "coins", target: 15, text: "15 ta tanga tuting", reward: 15, icon: "⚪" },
+            { type: "coins", target: 30, text: "30 ta tanga tuting", reward: 30, icon: "⚪" },
+            { type: "combo", target: 5, text: "5x kombo qiling", reward: 25, icon: "🔥" },
+            { type: "combo", target: 8, text: "8x kombo qiling", reward: 40, icon: "⚡" },
+            { type: "diamonds", target: 3, text: "3 ta olmos oling", reward: 30, icon: "💎" },
+            { type: "powerups", target: 2, text: "2 ta bonus tuting", reward: 20, icon: "🎁" },
+            { type: "boss", target: 1, text: "1 ta Bossni yenging", reward: 50, icon: "👑" }
+        ];
+
+        // =========================================================
+        // 3. DOIMIY SAQLANADIGAN HOLAT (LOCALSTORAGE)
+        // =========================================================
+        let saveData = {
+            bestScore: 0,
+            wallet: 40,
+            unlockedSkins: ["neon_blue"],
+            equippedSkin: "neon_blue",
+            powerupDurationLevel: 0,
+            startingShieldLevel: 0,
+            unlockedAchievements: [],
+            totalDiamonds: 0,
+            totalBossesDefeated: 0,
+            creatorPhoto: ""
+        };
+
+        try {
+            const rawSaved = JSON.parse(localStorage.getItem("coin_catcher_pro_save") || "null");
+            if (rawSaved && typeof rawSaved === "object") {
+                saveData = { ...saveData, ...rawSaved };
+            }
+        } catch (e) {}
+
+        function persistSave() {
+            try {
+                localStorage.setItem("coin_catcher_pro_save", JSON.stringify(saveData));
+            } catch (e) {}
+        }
+
+        // O'yin ichidagi jonli sessiya teglari statistikasi
+        const sessionTagStats = {
+            coinsCaught: 0,
+            diamondsCaught: 0,
+            maxCombo: 1,
+            bossesDefeated: 0
+        };
+
+        function resetSessionTagStats() {
+            sessionTagStats.coinsCaught = 0;
+            sessionTagStats.diamondsCaught = 0;
+            sessionTagStats.maxCombo = 1;
+            sessionTagStats.bossesDefeated = 0;
+            refreshLiveGameTagsUI();
+        }
+
+        function refreshLiveGameTagsUI() {
+            const bar = document.getElementById("liveGameTagsBar");
+            const coinsEl = document.getElementById("tagCoinsCaught");
+            const diamondsEl = document.getElementById("tagDiamondsCaught");
+            const comboEl = document.getElementById("tagMaxCombo");
+            const bossEl = document.getElementById("tagBossCount");
+
+            if (coinsEl) coinsEl.textContent = `🪙 Tanga: ${sessionTagStats.coinsCaught}`;
+            if (diamondsEl) diamondsEl.textContent = `💎 Olmos: ${sessionTagStats.diamondsCaught}`;
+            if (comboEl) comboEl.textContent = `⚡ Max Kombo: ${sessionTagStats.maxCombo}x`;
+            if (bossEl) bossEl.textContent = `👑 Boss: ${sessionTagStats.bossesDefeated}`;
+
+            if (bar) {
+                const isPlaying = typeof gameState !== "undefined" && (gameState === "playing" || gameState === "paused");
+                bar.classList.toggle("hidden", !isPlaying);
+            }
+        }
+
+        // Start ekrani teglariga bosilganda foydali harakat yoki toast ko'rsatish
+        document.querySelectorAll("button[data-quick-tag]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const tag = btn.getAttribute("data-quick-tag");
+                if (tag === "shop") {
+                    document.getElementById("openShopBtn")?.click();
+                } else if (tag === "missions") {
+                    document.getElementById("missionsBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    if (typeof showToast === "function") showToast("🎯 Kunlik missiyalarni bajarib qo'shimcha tanga oling!");
+                } else if (tag === "fever") {
+                    if (typeof showToast === "function") showToast("🔥 5x Kombo qilsangiz Olovli Rejim (2x ball) yonadi!");
+                } else {
+                    if (typeof showToast === "function") showToast("🚀 O'yinni boshlash tugmasini bosing!");
+                }
+            });
+        });
+
+        // =========================================================
+        // 4. TOAST, MUALLIF RASMI VA KUNLIK MISSIYALAR TIZIMI
+        // =========================================================
+        function showToast(msg) {
+            const toast = document.getElementById("gameToast");
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove("toast-active");
+            void toast.offsetWidth;
+            toast.classList.add("toast-active");
+        }
+
+        function initCreatorPhoto() {
+            const input = document.getElementById("creatorPhotoInput");
+            const img = document.getElementById("creatorAvatarImg");
+            const defArt = document.getElementById("creatorDefaultArt");
+
+            function applyPhoto(dataUrl) {
+                if (dataUrl && img && defArt) {
+                    img.src = dataUrl;
+                    img.classList.remove("hidden");
+                    defArt.classList.add("hidden");
+                }
+            }
+
+            if (saveData.creatorPhoto) {
+                applyPhoto(saveData.creatorPhoto);
+            }
+
+            input?.addEventListener("change", (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const res = ev.target && ev.target.result;
+                    if (typeof res === "string") {
+                        saveData.creatorPhoto = res;
+                        persistSave();
+                        applyPhoto(res);
+                        showToast("🖼️ Muallif rasmi yangilandi!");
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        let activeMissions = [];
+
+        function generateMissions() {
+            const shuffled = [...MISSION_TEMPLATES].sort(() => Math.random() - 0.5);
+            activeMissions = shuffled.slice(0, 3).map((m, idx) => ({
+                id: "mission_" + idx + "_" + Date.now(),
+                type: m.type,
+                target: m.target,
+                text: m.text,
+                reward: m.reward,
+                icon: m.icon,
+                progress: 0,
+                claimed: false
+            }));
+            renderMissionsUI();
+        }
+
+        function updateMissionsProgress(type, amount = 1, setMax = false) {
+            let changed = false;
+            activeMissions.forEach(m => {
+                if (m.claimed || m.type !== type) return;
+                if (setMax) {
+                    if (amount > m.progress) {
+                        m.progress = Math.min(m.target, amount);
+                        changed = true;
+                    }
+                } else {
+                    if (m.progress < m.target) {
+                        m.progress = Math.min(m.target, m.progress + amount);
+                        changed = true;
+                    }
+                }
+
+                if (m.progress >= m.target && !m.claimed) {
+                    m.claimed = true;
+                    saveData.wallet += m.reward;
+                    persistSave();
+                    sfx.missionComplete();
+                    showToast(`🎯 Missiya bajarildi: ${m.text} (+${m.reward} tanga)!`);
+                    updateHudUI();
+                }
+            });
+            if (changed) renderMissionsUI();
+        }
+
+        function renderMissionsUI() {
+            const bar = document.getElementById("missionsBar");
+            if (!bar) return;
+            bar.innerHTML = activeMissions.map(m => {
+                const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+                return `
+                    <div class="bg-slate-900/90 border ${m.claimed ? "border-emerald-500/40" : "border-slate-800"} rounded-xl px-2.5 py-1.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                            <span class="truncate ${m.claimed ? "text-emerald-300" : "text-slate-200"}">${m.icon} ${m.text}</span>
+                            <span class="shrink-0 ${m.claimed ? "text-emerald-400" : "text-amber-300"}">${m.claimed ? "✓ +" + m.reward : "+" + m.reward}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                            <div class="h-full ${m.claimed ? "bg-emerald-400" : "bg-gradient-to-r from-cyan-400 to-amber-400"} transition-all duration-200" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // =========================================================
+        // 5. YUTUQLAR (ACHIEVEMENTS) VA DO'KON (SHOP) TIZIMI
+        // =========================================================
+        function unlockAchievement(id) {
+            if (saveData.unlockedAchievements.includes(id)) return;
+            const def = ACHIEVEMENTS_DEF.find(a => a.id === id);
+            if (!def) return;
+            saveData.unlockedAchievements.push(id);
+            saveData.wallet += def.reward;
+            persistSave();
+            sfx.powerup();
+            showToast(`🏆 Yutuq ochildi: ${def.title} (+${def.reward} tanga)!`);
+            updateHudUI();
+            renderAchievementsModal();
+        }
+
+        function checkAchievements() {
+            if (score >= 50) unlockAchievement("first_50");
+            if (combo >= 5) unlockAchievement("fever_master");
+            if (saveData.totalBossesDefeated >= 1) unlockAchievement("boss_slayer");
+            if (saveData.unlockedSkins.length >= 3) unlockAchievement("collector_3");
+            if (saveData.totalDiamonds >= 10) unlockAchievement("diamond_hunter");
+        }
+
+        function renderAchievementsModal() {
+            const list = document.getElementById("achievementsList");
+            const summary = document.getElementById("achievementsProgressSummary");
+            if (!list) return;
+
+            if (summary) {
+                summary.textContent = `${saveData.unlockedAchievements.length} / ${ACHIEVEMENTS_DEF.length} ochilgan`;
+            }
+
+            list.innerHTML = ACHIEVEMENTS_DEF.map(a => {
+                const unlocked = saveData.unlockedAchievements.includes(a.id);
+                return `
+                    <div class="p-3 rounded-2xl border ${unlocked ? "bg-amber-500/10 border-amber-400/40" : "bg-slate-800/70 border-slate-700/70 opacity-80"} flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl ${unlocked ? "bg-amber-400/20 text-amber-300" : "bg-slate-900 text-slate-500"} flex items-center justify-center text-xl shrink-0">
+                                ${a.icon}
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-white flex items-center gap-1.5">
+                                    <span>${a.title}</span>
+                                    ${unlocked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Ochildi</span>` : ""}
+                                </div>
+                                <div class="text-xs text-slate-400">${a.desc}</div>
+                            </div>
+                        </div>
+                        <div class="text-xs font-extrabold text-amber-300 shrink-0">+${a.reward} 🪙</div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderShopModal() {
+            const walletEl = document.getElementById("shopWalletDisplay");
+            const upgradesGrid = document.getElementById("upgradesGrid");
+            const skinsGrid = document.getElementById("skinsGrid");
+            if (!upgradesGrid || !skinsGrid) return;
+
+            if (walletEl) walletEl.textContent = saveData.wallet;
+
+            const durLevel = saveData.powerupDurationLevel || 0;
+            const durPrice = 50 + durLevel * 45;
+            const durMaxed = durLevel >= 5;
+
+            const shLevel = saveData.startingShieldLevel || 0;
+            const shPrice = 70 + shLevel * 60;
+            const shMaxed = shLevel >= 3;
+
+            upgradesGrid.innerHTML = `
+                <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 flex flex-col justify-between gap-2.5">
+                    <div>
+                        <div class="flex items-center justify-between font-bold text-sm text-white">
+                            <span>⏳ Bonus Davomiyligi</span>
+                            <span class="text-xs text-cyan-300">Daraja ${durLevel}/5</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Magnit, qalqon va muzlatish vaqtini +1.5s uzaytiradi</p>
+                    </div>
+                    <button data-buy-upgrade="duration" type="button" ${durMaxed ? "disabled" : ""}
+                        class="arcade-btn w-full py-2 rounded-xl text-xs font-extrabold ${durMaxed ? "bg-slate-700 text-slate-400" : "bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer"}">
+                        ${durMaxed ? "Maksimal Daraja" : `Sotib olish (${durPrice} tanga)`}
+                    </button>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 flex flex-col justify-between gap-2.5">
+                    <div>
+                        <div class="flex items-center justify-between font-bold text-sm text-white">
+                            <span>🛡️ Boshlang'ich Qalqon</span>
+                            <span class="text-xs text-emerald-300">Daraja ${shLevel}/3</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Har yangi o'yinni himoya qalqoni bilan boshlang</p>
+                    </div>
+                    <button data-buy-upgrade="shield" type="button" ${shMaxed ? "disabled" : ""}
+                        class="arcade-btn w-full py-2 rounded-xl text-xs font-extrabold ${shMaxed ? "bg-slate-700 text-slate-400" : "bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer"}">
+                        ${shMaxed ? "Maksimal Daraja" : `Sotib olish (${shPrice} tanga)`}
+                    </button>
+                </div>
+            `;
+
+            skinsGrid.innerHTML = BASKET_SKINS.map(skin => {
+                const owned = saveData.unlockedSkins.includes(skin.id);
+                const equipped = saveData.equippedSkin === skin.id;
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-800/80 border ${equipped ? "border-cyan-400" : "border-slate-700"} flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style="background: ${skin.glow}">
+                                ${skin.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-white truncate">${skin.name}</div>
+                                <div class="text-[11px] text-slate-400 truncate">${skin.desc}</div>
+                            </div>
+                        </div>
+                        ${equipped
+                            ? `<button type="button" disabled class="w-full py-2 rounded-xl text-xs font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">✓ Tanlangan</button>`
+                            : (owned
+                                ? `<button data-equip-skin="${skin.id}" type="button" class="arcade-btn w-full py-2 rounded-xl text-xs font-extrabold bg-slate-700 hover:bg-slate-600 text-white cursor-pointer">Tanlash</button>`
+                                : `<button data-buy-skin="${skin.id}" type="button" class="arcade-btn w-full py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Sotib olish (${skin.price} tanga)</button>`)
+                        }
+                    </div>
+                `;
+            }).join("");
+
+            upgradesGrid.querySelectorAll("[data-buy-upgrade]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const kind = btn.getAttribute("data-buy-upgrade");
+                    if (kind === "duration") {
+                        const lvl = saveData.powerupDurationLevel || 0;
+                        const cost = 50 + lvl * 45;
+                        if (lvl >= 5) return;
+                        if (saveData.wallet < cost) {
+                            showToast("❌ Hamyonda tanga yetarli emas!");
+                            return;
+                        }
+                        saveData.wallet -= cost;
+                        saveData.powerupDurationLevel = lvl + 1;
+                        persistSave();
+                        sfx.powerup();
+                        updateHudUI();
+                        renderShopModal();
+                        showToast("⏳ Bonus davomiyligi oshirildi!");
+                    } else if (kind === "shield") {
+                        const lvl = saveData.startingShieldLevel || 0;
+                        const cost = 70 + lvl * 60;
+                        if (lvl >= 3) return;
+                        if (saveData.wallet < cost) {
+                            showToast("❌ Hamyonda tanga yetarli emas!");
+                            return;
+                        }
+                        saveData.wallet -= cost;
+                        saveData.startingShieldLevel = lvl + 1;
+                        persistSave();
+                        sfx.powerup();
+                        updateHudUI();
+                        renderShopModal();
+                        showToast("🛡️ Boshlang'ich qalqon kuchaytirildi!");
+                    }
+                });
+            });
+
+            skinsGrid.querySelectorAll("[data-buy-skin]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const skinId = btn.getAttribute("data-buy-skin");
+                    const skin = BASKET_SKINS.find(s => s.id === skinId);
+                    if (!skin) return;
+                    if (saveData.wallet < skin.price) {
+                        showToast("❌ Hamyonda tanga yetarli emas!");
+                        return;
+                    }
+                    saveData.wallet -= skin.price;
+                    saveData.unlockedSkins.push(skin.id);
+                    saveData.equippedSkin = skin.id;
+                    persistSave();
+                    sfx.powerup();
+                    updateHudUI();
+                    renderShopModal();
+                    checkAchievements();
+                    showToast(`🧺 "${skin.name}" savati sotib olindi!`);
+                });
+            });
+
+            skinsGrid.querySelectorAll("[data-equip-skin]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const skinId = btn.getAttribute("data-equip-skin");
+                    saveData.equippedSkin = skinId;
+                    persistSave();
+                    renderShopModal();
+                    showToast("🧺 Savat ko'rinishi o'zgartirildi!");
+                });
+            });
+        }
+
+        // =========================================================
+        // 6. ASOSIY O'YIN DVIGATELI, BOSS REJIMI VA CANVAS CHIZISH
+        // =========================================================
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const canvasWrapper = document.getElementById("canvasWrapper");
+
+        let gameState = "idle"; // 'idle' | 'playing' | 'paused' | 'gameover'
+        let score = 0;
+        let combo = 1;
+        let comboTimer = 0;
+        let lives = 3;
+        let earnedThisRun = 0;
+        let lastBossScoreMilestone = 0;
+
+        // Faol effektlar (sekundlarda)
+        let magnetTimer = 0;
+        let shieldTimer = 0;
+        let freezeTimer = 0;
+        let rainTimer = 0;
+        let feverActive = false;
+
+        // Boss (Tanga Qiroli) holati
+        let bossActive = false;
+        let bossTimer = 0;
+        let bossMaxDuration = 12.0;
+        let bossSpawnCooldown = 0;
+        let bossX = 0;
+        let bossY = 70;
+        let bossDir = 1;
+
+        // Savat (Player) holati
+        const basket = {
+            x: 200,
+            y: 360,
+            width: 96,
+            height: 28,
+            targetX: null,
+            vx: 0,
+            moveLeft: false,
+            moveRight: false
+        };
+
+        let fallingItems = [];
+        let particles = [];
+        let floatingTexts = [];
+        let starsBg = [];
+        let spawnTimer = 0;
+        let lastFrameTime = 0;
+
+        function resizeGameCanvas() {
+            if (!canvas || !canvasWrapper) return;
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(260, Math.floor(rect.width));
+            const h = Math.max(240, Math.floor(rect.height));
+
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            basket.width = Math.max(76, Math.min(118, w * 0.16));
+            basket.height = 28;
+            basket.y = h - 42;
+            if (basket.x === 0 || basket.x > w - basket.width / 2) {
+                basket.x = w / 2;
+            } else {
+                basket.x = Math.max(basket.width / 2 + 8, Math.min(w - basket.width / 2 - 8, basket.x));
+            }
+
+            if (starsBg.length === 0) {
+                for (let i = 0; i < 42; i++) {
+                    starsBg.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.8 + 0.6,
+                        speed: Math.random() * 18 + 8
+                    });
+                }
+            }
+        }
+
+        function getCurrentTheme() {
+            const idx = Math.floor(score / 25) % THEMES.length;
+            return THEMES[idx];
+        }
+
+        function getBonusDuration(baseSec) {
+            return baseSec + (saveData.powerupDurationLevel || 0) * 1.5;
+        }
+
+        function updateHudUI() {
+            const hudScore = document.getElementById("hudScore");
+            const hudBest = document.getElementById("hudBest");
+            const hudWallet = document.getElementById("hudWallet");
+            const comboBadge = document.getElementById("comboBadge");
+            const livesEl = document.getElementById("livesContainer");
+            const themeBadge = document.getElementById("themeLabelBadge");
+
+            if (hudScore) hudScore.textContent = score;
+            if (hudBest) hudBest.textContent = saveData.bestScore;
+            if (hudWallet) hudWallet.textContent = saveData.wallet;
+
+            if (comboBadge) {
+                feverActive = combo >= 5;
+                comboBadge.textContent = feverActive ? `🔥 ${combo}x OLOVLI` : `${combo}x Kombo`;
+                comboBadge.className = feverActive
+                    ? "px-2.5 py-1 rounded-xl bg-gradient-to-r from-orange-500/30 to-rose-500/30 border border-orange-400 font-game text-xs sm:text-sm font-bold text-orange-300 pulse-glow transition-all"
+                    : "px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 font-game text-xs sm:text-sm font-bold text-cyan-300 transition-all";
+            }
+
+            if (livesEl) {
+                const safeLives = Math.max(0, Math.min(5, lives));
+                livesEl.textContent = "❤️".repeat(safeLives) + "🖤".repeat(Math.max(0, 3 - safeLives));
+            }
+
+            if (themeBadge) {
+                themeBadge.textContent = getCurrentTheme().name;
+            }
+
+            // Faol effektlar ko'rsatkichi
+            const effectsEl = document.getElementById("activeEffectsOverlay");
+            if (effectsEl) {
+                const pills = [];
+                if (feverActive) pills.push(`<span class="px-2.5 py-1 rounded-full bg-orange-500/85 text-slate-950 text-[11px] font-extrabold shadow">🔥 2x Olovli Rejim</span>`);
+                if (magnetTimer > 0) pills.push(`<span class="px-2.5 py-1 rounded-full bg-rose-500/85 text-white text-[11px] font-extrabold shadow">🧲 Magnit ${magnetTimer.toFixed(1)}s</span>`);
+                if (shieldTimer > 0) pills.push(`<span class="px-2.5 py-1 rounded-full bg-emerald-500/85 text-slate-950 text-[11px] font-extrabold shadow">🛡️ Qalqon ${shieldTimer.toFixed(1)}s</span>`);
+                if (freezeTimer > 0) pills.push(`<span class="px-2.5 py-1 rounded-full bg-sky-400/90 text-slate-950 text-[11px] font-extrabold shadow">❄️ Muzlatish ${freezeTimer.toFixed(1)}s</span>`);
+                if (rainTimer > 0) pills.push(`<span class="px-2.5 py-1 rounded-full bg-amber-300/90 text-slate-950 text-[11px] font-extrabold shadow">🌧️ Tanga Yomg'iri ${rainTimer.toFixed(1)}s</span>`);
+                effectsEl.innerHTML = pills.join("");
+            }
+
+            // Boss HUD
+            const bossHud = document.getElementById("bossHudOverlay");
+            if (bossHud) {
+                bossHud.classList.toggle("hidden", !bossActive);
+                if (bossActive) {
+                    const tText = document.getElementById("bossTimerText");
+                    const tBar = document.getElementById("bossTimerBar");
+                    if (tText) tText.textContent = `${Math.max(0, bossTimer).toFixed(1)}s`;
+                    if (tBar) tBar.style.width = `${Math.max(0, Math.min(100, (bossTimer / bossMaxDuration) * 100))}%`;
+                }
+            }
+
+            refreshLiveGameTagsUI();
+        }
+
+        function startNewGame() {
+            resizeGameCanvas();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+
+            score = 0;
+            combo = 1;
+            comboTimer = 0;
+            lives = 3;
+            earnedThisRun = 0;
+            lastBossScoreMilestone = 0;
+
+            magnetTimer = 0;
+            shieldTimer = (saveData.startingShieldLevel || 0) * 4.5;
+            freezeTimer = 0;
+            rainTimer = 0;
+            feverActive = false;
+
+            bossActive = false;
+            bossTimer = 0;
+            bossSpawnCooldown = 0;
+            bossX = viewW / 2;
+            bossDir = 1;
+
+            fallingItems = [];
+            particles = [];
+            floatingTexts = [];
+            spawnTimer = 0.25;
+            basket.x = viewW / 2;
+            basket.targetX = null;
+
+            resetSessionTagStats();
+            generateMissions();
+
+            document.getElementById("startOverlay")?.classList.add("hidden");
+            document.getElementById("pauseOverlay")?.classList.add("hidden");
+            document.getElementById("gameOverOverlay")?.classList.add("hidden");
+
+            gameState = "playing";
+            lastFrameTime = performance.now();
+            updateHudUI();
+        }
+
+        function triggerBossEncounter() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+            bossActive = true;
+            bossMaxDuration = 12.0;
+            bossTimer = bossMaxDuration;
+            bossSpawnCooldown = 0.5;
+            bossX = viewW / 2;
+            bossY = 66;
+            bossDir = Math.random() < 0.5 ? -1 : 1;
+            sfx.bossWarning();
+            showToast("👑 TANGA QIROLI (BOSS) KELDI! Qimmatbaho tangalarni tuting!");
+            updateHudUI();
+        }
+
+        function spawnFallingObject(forcedKind = null) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+            const viewH = canvas.height / dpr;
+            const margin = 34;
+
+            let kind = forcedKind;
+            if (!kind) {
+                const r = Math.random();
+                if (rainTimer > 0) {
+                    kind = r < 0.78 ? "coin" : (r < 0.94 ? "diamond" : "shield");
+                } else if (r < 0.56) {
+                    kind = "coin";
+                } else if (r < 0.67) {
+                    kind = "diamond";
+                } else if (r < 0.74) {
+                    kind = "magnet";
+                } else if (r < 0.80) {
+                    kind = "shield";
+                } else if (r < 0.85) {
+                    kind = "freeze";
+                } else if (r < 0.89) {
+                    kind = "rain";
+                } else {
+                    kind = "bomb";
+                }
+            }
+
+            const speedScale = 1 + Math.min(1.15, score * 0.008);
+            const baseSpeed = kind === "diamond" ? 215 : (kind === "bomb" ? 195 : 175);
+            const spawnX = bossActive
+                ? Math.max(margin, Math.min(viewW - margin, bossX + (Math.random() - 0.5) * 90))
+                : (margin + Math.random() * Math.max(40, viewW - margin * 2));
+
+            fallingItems.push({
+                kind,
+                x: spawnX,
+                y: bossActive ? bossY + 24 : -24,
+                vy: (baseSpeed + Math.random() * 65) * speedScale,
+                vx: (Math.random() - 0.5) * 35,
+                radius: kind === "diamond" ? 18 : (kind === "coin" ? 17 : 18),
+                rot: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 4.5,
+                viewH
+            });
+        }
+
+        function spawnBurstParticles(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const spd = 60 + Math.random() * 150;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 35,
+                    life: 0.45 + Math.random() * 0.25,
+                    maxLife: 0.7,
+                    color,
+                    r: 2.5 + Math.random() * 3
+                });
+            }
+        }
+
+        function addFloatingPopup(x, y, text, color = "#ffffff") {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 0.95,
+                maxLife: 0.95
+            });
+        }
+
+        function handleCatchItem(item, index) {
+            const mult = feverActive ? 2 : 1;
+
+            if (item.kind === "coin") {
+                const gainedScore = 1 * combo * mult;
+                score += gainedScore;
+                earnedThisRun += 1;
+                saveData.wallet += 1;
+                sessionTagStats.coinsCaught += 1;
+                combo = Math.min(12, combo + 1);
+                comboTimer = 3.2;
+                if (combo > sessionTagStats.maxCombo) sessionTagStats.maxCombo = combo;
+
+                sfx.coin(combo);
+                spawnBurstParticles(item.x, basket.y - 6, "#ffffff", 10);
+                addFloatingPopup(item.x, basket.y - 18, `+${gainedScore}`, "#fef08a");
+                updateMissionsProgress("coins", 1, false);
+                updateMissionsProgress("combo", combo, true);
+            } else if (item.kind === "diamond") {
+                const gainedScore = 5 * combo * mult;
+                score += gainedScore;
+                earnedThisRun += 3;
+                saveData.wallet += 3;
+                saveData.totalDiamonds += 1;
+                sessionTagStats.diamondsCaught += 1;
+                combo = Math.min(12, combo + 1);
+                comboTimer = 3.5;
+                if (combo > sessionTagStats.maxCombo) sessionTagStats.maxCombo = combo;
+
+                sfx.diamond();
+                spawnBurstParticles(item.x, basket.y - 8, "#38bdf8", 16);
+                addFloatingPopup(item.x, basket.y - 22, `+${gainedScore} 💎`, "#67e8f9");
+                updateMissionsProgress("diamonds", 1, false);
+                updateMissionsProgress("combo", combo, true);
+            } else if (item.kind === "magnet") {
+                magnetTimer = getBonusDuration(6.5);
+                sfx.powerup();
+                spawnBurstParticles(item.x, basket.y - 8, "#fb7185", 12);
+                addFloatingPopup(item.x, basket.y - 20, "🧲 MAGNIT!", "#fda4af");
+                updateMissionsProgress("powerups", 1, false);
+            } else if (item.kind === "shield") {
+                shieldTimer = getBonusDuration(7.0);
+                sfx.powerup();
+                spawnBurstParticles(item.x, basket.y - 8, "#34d399", 12);
+                addFloatingPopup(item.x, basket.y - 20, "🛡️ QALQON!", "#6ee7b7");
+                updateMissionsProgress("powerups", 1, false);
+            } else if (item.kind === "freeze") {
+                freezeTimer = getBonusDuration(5.5);
+                sfx.freeze();
+                spawnBurstParticles(item.x, basket.y - 8, "#7dd3fc", 14);
+                addFloatingPopup(item.x, basket.y - 20, "❄️ MUZLATISH!", "#bae6fd");
+                unlockAchievement("ice_king");
+                updateMissionsProgress("powerups", 1, false);
+            } else if (item.kind === "rain") {
+                rainTimer = getBonusDuration(6.0);
+                sfx.powerup();
+                spawnBurstParticles(item.x, basket.y - 8, "#facc15", 14);
+                addFloatingPopup(item.x, basket.y - 20, "🌧️ YOMG'IR!", "#fde047");
+                updateMissionsProgress("powerups", 1, false);
+            } else if (item.kind === "bomb") {
+                sfx.explosion();
+                spawnBurstParticles(item.x, basket.y - 8, "#f43f5e", 18);
+                if (shieldTimer > 0) {
+                    shieldTimer = 0;
+                    addFloatingPopup(item.x, basket.y - 20, "🛡️ QALQON SAQLADI!", "#6ee7b7");
+                } else {
+                    lives -= 1;
+                    combo = 1;
+                    comboTimer = 0;
+                    addFloatingPopup(item.x, basket.y - 20, "-1 JON 💣", "#fb7185");
+                }
+            }
+
+            if (score > saveData.bestScore) {
+                saveData.bestScore = score;
+            }
+
+            // Har 40 ballda Boss chaqirish
+            if (!bossActive && score > 0 && Math.floor(score / 40) > lastBossScoreMilestone) {
+                lastBossScoreMilestone = Math.floor(score / 40);
+                triggerBossEncounter();
+            }
+
+            fallingItems.splice(index, 1);
+            persistSave();
+            checkAchievements();
+            updateHudUI();
+
+            if (lives <= 0) {
+                endGameNow();
+            }
+        }
+
+        function endGameNow() {
+            gameState = "gameover";
+            bossActive = false;
+            persistSave();
+            checkAchievements();
+            updateHudUI();
+
+            const finalScore = document.getElementById("finalScoreText");
+            const finalBest = document.getElementById("finalBestText");
+            const finalEarned = document.getElementById("finalEarnedCoinsText");
+            const subtitle = document.getElementById("gameOverSubtitle");
+
+            if (finalScore) finalScore.textContent = score;
+            if (finalBest) finalBest.textContent = saveData.bestScore;
+            if (finalEarned) finalEarned.textContent = `+${earnedThisRun}`;
+            if (subtitle) {
+                subtitle.textContent = score >= saveData.bestScore && score > 0
+                    ? "🎉 Yangi shaxsiy rekord o'rnatdingiz!"
+                    : "Ajoyib o'yin! Yana bir bor sinab ko'ring!";
+            }
+
+            document.getElementById("gameOverOverlay")?.classList.remove("hidden");
+        }
+
+        function updateGame(dt) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+            const viewH = canvas.height / dpr;
+
+            // Fon yulduzlari harakati
+            starsBg.forEach(s => {
+                s.y += s.speed * dt * (freezeTimer > 0 ? 0.25 : 1);
+                if (s.y > viewH) {
+                    s.y = -4;
+                    s.x = Math.random() * viewW;
+                }
+            });
+
+            if (gameState !== "playing") return;
+
+            // Savatni boshqarish
+            const moveSpeed = 520;
+            if (basket.moveLeft) {
+                basket.targetX = null;
+                basket.x -= moveSpeed * dt;
+            }
+            if (basket.moveRight) {
+                basket.targetX = null;
+                basket.x += moveSpeed * dt;
+            }
+            if (basket.targetX !== null) {
+                const diff = basket.targetX - basket.x;
+                basket.x += diff * Math.min(1, dt * 16);
+            }
+
+            const halfW = basket.width / 2 + 8;
+            basket.x = Math.max(halfW, Math.min(viewW - halfW, basket.x));
+
+            // Taymerlar
+            if (combo > 1) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) {
+                    combo = 1;
+                    updateHudUI();
+                }
+            }
+            if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+            if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+            if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+            if (rainTimer > 0) rainTimer = Math.max(0, rainTimer - dt);
+
+            // Boss mantiqi
+            if (bossActive) {
+                bossTimer -= dt;
+                bossX += bossDir * 145 * dt * (freezeTimer > 0 ? 0.35 : 1);
+                if (bossX < 55) {
+                    bossX = 55;
+                    bossDir = 1;
+                } else if (bossX > viewW - 55) {
+                    bossX = viewW - 55;
+                    bossDir = -1;
+                }
+
+                bossSpawnCooldown -= dt;
+                if (bossSpawnCooldown <= 0) {
+                    bossSpawnCooldown = 0.42;
+                    const dropRoll = Math.random();
+                    spawnFallingObject(dropRoll < 0.65 ? "coin" : (dropRoll < 0.88 ? "diamond" : "bomb"));
+                }
+
+                if (bossTimer <= 0) {
+                    bossActive = false;
+                    const bossBonusScore = 25;
+                    const bossBonusCoins = 15;
+                    score += bossBonusScore;
+                    earnedThisRun += bossBonusCoins;
+                    saveData.wallet += bossBonusCoins;
+                    saveData.totalBossesDefeated += 1;
+                    sessionTagStats.bossesDefeated += 1;
+                    if (score > saveData.bestScore) saveData.bestScore = score;
+
+                    sfx.bossVictory();
+                    spawnBurstParticles(bossX, bossY, "#facc15", 24);
+                    addFloatingPopup(bossX, bossY + 12, "👑 BOSS YENGILDI! +25", "#fde047");
+                    showToast("👑 Tanga Qiroli yengildi! +25 ball va +15 tanga!");
+                    updateMissionsProgress("boss", 1, false);
+                    persistSave();
+                    checkAchievements();
+                }
+            } else {
+                const interval = rainTimer > 0 ? 0.32 : Math.max(0.42, 0.92 - score * 0.003);
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnTimer = interval;
+                    spawnFallingObject(null);
+                }
+            }
+
+            // Tushayotgan obyektlar harakati va to'qnashuvi
+            const slowFactor = freezeTimer > 0 ? 0.42 : 1;
+            for (let i = fallingItems.length - 1; i >= 0; i--) {
+                const item = fallingItems[i];
+                if (magnetTimer > 0 && item.kind !== "bomb") {
+                    const dx = basket.x - item.x;
+                    const dy = basket.y - item.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    if (dist < 280) {
+                        item.x += (dx / dist) * 320 * dt;
+                        item.y += (dy / dist) * 240 * dt;
+                    }
+                }
+
+                item.x += item.vx * dt * slowFactor;
+                item.y += item.vy * dt * slowFactor;
+                item.rot += item.rotSpeed * dt * slowFactor;
+
+                if (item.x < 20) {
+                    item.x = 20;
+                    item.vx = Math.abs(item.vx);
+                } else if (item.x > viewW - 20) {
+                    item.x = viewW - 20;
+                    item.vx = -Math.abs(item.vx);
+                }
+
+                // Savat bilan to'qnashuv
+                const hitX = Math.abs(item.x - basket.x) < (basket.width / 2 + item.radius * 0.75);
+                const hitY = (item.y + item.radius) >= (basket.y - basket.height / 2) &&
+                             (item.y - item.radius) <= (basket.y + basket.height / 2);
+
+                if (hitX && hitY) {
+                    handleCatchItem(item, i);
+                    continue;
+                }
+
+                // Pastdan chiqib ketgan obyekt
+                if (item.y - item.radius > viewH) {
+                    if (item.kind === "coin" && combo > 1) {
+                        combo = 1;
+                        comboTimer = 0;
+                        updateHudUI();
+                    }
+                    fallingItems.splice(i, 1);
+                }
+            }
+
+            // Zarrachalar va suzuvchi matnlar
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 260 * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 42 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHudUI();
+        }
+
+        function drawGame() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+            const viewH = canvas.height / dpr;
+            const theme = getCurrentTheme();
+
+            const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+            grad.addColorStop(0, theme.top);
+            grad.addColorStop(1, theme.bottom);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Yulduzlar
+            ctx.fillStyle = theme.stars;
+            starsBg.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Boss chizish
+            if (bossActive) {
+                ctx.save();
+                ctx.translate(bossX, bossY);
+                ctx.shadowColor = "rgba(250, 204, 21, 0.7)";
+                ctx.shadowBlur = 22;
+                ctx.font = "40px Fredoka, Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("👑", 0, -14);
+                ctx.font = "28px Fredoka, Inter, sans-serif";
+                ctx.fillText("🪙", 0, 14);
+                ctx.restore();
+            }
+
+            // Tushayotgan obyektlar
+            fallingItems.forEach(item => {
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                ctx.rotate(item.rot);
+
+                if (item.kind === "coin") {
+                    ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
+                    ctx.shadowBlur = 12;
+                    ctx.fillStyle = "#ffffff";
+                    ctx.beginPath();
+                    ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+                    ctx.beginPath();
+                    ctx.arc(0, 0, item.radius * 0.72, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = "#000000";
+                    ctx.font = "900 11px Fredoka, Inter, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText("+1", 0, 1);
+                } else {
+                    const iconMap = {
+                        diamond: "💎",
+                        magnet: "🧲",
+                        shield: "🛡️",
+                        freeze: "❄️",
+                        rain: "🌧️",
+                        bomb: "💣"
+                    };
+                    ctx.font = "26px Inter, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(iconMap[item.kind] || "⭐", 0, 1);
+                }
+
+                ctx.restore();
+            });
+
+            // Savat (Player Basket) chizish
+            const skin = BASKET_SKINS.find(s => s.id === saveData.equippedSkin) || BASKET_SKINS[0];
+            ctx.save();
+            ctx.translate(basket.x, basket.y);
+
+            if (shieldTimer > 0) {
+                ctx.strokeStyle = "rgba(52, 211, 153, 0.8)";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, basket.width * 0.62, basket.height * 0.95, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.shadowColor = feverActive ? "rgba(249, 115, 22, 0.85)" : skin.glow;
+            ctx.shadowBlur = 18;
+
+            const bGrad = ctx.createLinearGradient(0, -basket.height / 2, 0, basket.height / 2);
+            bGrad.addColorStop(0, skin.secondary);
+            bGrad.addColorStop(1, skin.primary);
+
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.roundRect(-basket.width / 2, -basket.height / 2, basket.width, basket.height, 12);
+            ctx.fill();
+
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = skin.rim;
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Zarrachalar
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Suzuvchi matnlar
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.font = "800 14px Fredoka, Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+            updateGame(dt);
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // =========================================================
+        // 7. BOSHQARUV TUGMALARI, MODALLAR VA ISHGA TUSHIRISH
+        // =========================================================
+        function setPaused(paused) {
+            if (gameState === "playing" && paused) {
+                gameState = "paused";
+                document.getElementById("pauseOverlay")?.classList.remove("hidden");
+                updateHudUI();
+            } else if (gameState === "paused" && !paused) {
+                gameState = "playing";
+                lastFrameTime = performance.now();
+                document.getElementById("pauseOverlay")?.classList.add("hidden");
+                updateHudUI();
+            }
+        }
+
+        document.getElementById("startGameBtn")?.addEventListener("click", startNewGame);
+        document.getElementById("playAgainBtn")?.addEventListener("click", startNewGame);
+        document.getElementById("restartFromPauseBtn")?.addEventListener("click", startNewGame);
+        document.getElementById("resumeGameBtn")?.addEventListener("click", () => setPaused(false));
+
+        document.getElementById("togglePauseBtn")?.addEventListener("click", () => {
+            if (gameState === "playing") setPaused(true);
+            else if (gameState === "paused") setPaused(false);
+        });
+
+        document.getElementById("toggleSoundBtn")?.addEventListener("click", () => {
+            sfx.enabled = !sfx.enabled;
+            const btn = document.getElementById("toggleSoundBtn");
+            if (btn) btn.textContent = sfx.enabled ? "🔊" : "🔇";
+            showToast(sfx.enabled ? "🔊 Ovoz yoqildi" : "🔇 Ovoz o'chirildi");
+        });
+
+        // Do'kon va Yutuqlar modallari
+        const shopModal = document.getElementById("shopModal");
+        const achievementsModal = document.getElementById("achievementsModal");
+
+        function openShop() {
+            if (gameState === "playing") setPaused(true);
+            renderShopModal();
+            shopModal?.classList.remove("hidden");
+        }
+
+        function openAchievements() {
+            if (gameState === "playing") setPaused(true);
+            renderAchievementsModal();
+            achievementsModal?.classList.remove("hidden");
+        }
+
+        document.getElementById("openShopBtn")?.addEventListener("click", openShop);
+        document.getElementById("gameOverShopBtn")?.addEventListener("click", openShop);
+        document.getElementById("closeShopModalBtn")?.addEventListener("click", () => shopModal?.classList.add("hidden"));
+
+        document.getElementById("openAchievementsBtn")?.addEventListener("click", openAchievements);
+        document.getElementById("closeAchievementsModalBtn")?.addEventListener("click", () => achievementsModal?.classList.add("hidden"));
+
+        // Klaviatura, sichqoncha va mobil boshqaruv
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") basket.moveLeft = true;
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") basket.moveRight = true;
+            if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+                if (gameState === "playing") setPaused(true);
+                else if (gameState === "paused") setPaused(false);
+            }
+        });
+
+        window.addEventListener("keyup", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") basket.moveLeft = false;
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") basket.moveRight = false;
+        });
+
+        function updatePointerTarget(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const viewW = canvas.width / dpr;
+            const relX = ((clientX - rect.left) / Math.max(1, rect.width)) * viewW;
+            basket.targetX = relX;
+        }
+
+        canvas?.addEventListener("mousemove", (e) => {
+            if (gameState === "playing") updatePointerTarget(e.clientX);
+        });
+
+        canvas?.addEventListener("touchmove", (e) => {
+            if (gameState === "playing" && e.touches && e.touches[0]) {
+                updatePointerTarget(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        const leftMobBtn = document.getElementById("mobileLeftBtn");
+        const rightMobBtn = document.getElementById("mobileRightBtn");
+
+        ["mousedown", "touchstart"].forEach(ev => {
+            leftMobBtn?.addEventListener(ev, (e) => { e.preventDefault(); basket.moveLeft = true; }, { passive: false });
+            rightMobBtn?.addEventListener(ev, (e) => { e.preventDefault(); basket.moveRight = true; }, { passive: false });
+        });
+
+        ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(ev => {
+            leftMobBtn?.addEventListener(ev, () => { basket.moveLeft = false; });
+            rightMobBtn?.addEventListener(ev, () => { basket.moveRight = false; });
+        });
+
+        window.addEventListener("resize", () => {
+            resizeGameCanvas();
+            drawGame();
+        });
+
+        window.onload = function () {
+            initCreatorPhoto();
+            generateMissions();
+            updateHudUI();
+            resizeGameCanvas();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
